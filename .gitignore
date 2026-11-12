@@ -12,6 +12,12 @@ node_modules/
 *.db
 math_tutor.db
 
+# 工具产物（Mimosa 安全扫描）
+.mimosa/
+
+# 临时测试目录
+.tmp_*/
+
 # 其他临时文件
 .DS_Store
 *.log
