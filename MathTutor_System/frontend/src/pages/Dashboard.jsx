@@ -301,11 +301,9 @@ export default function Dashboard() {
         <h2 id="section-today-work" className="sr-only">
           今日工作
         </h2>
-        <button
-          type="button"
+        <div
           data-testid="today-work-strip"
-          onClick={() => navigate('/mistake-book?review_due=1')}
-          className="w-full flex items-center gap-4 rounded-2xl border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-5 py-4 hover:border-[var(--color-brand-400)] hover:shadow-sm transition-all text-left group"
+          className="flex flex-wrap items-center gap-4 rounded-2xl border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] px-5 py-4"
         >
           <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600">
             <CalendarCheck className="h-5 w-5" aria-hidden="true" />
@@ -335,11 +333,16 @@ export default function Dashboard() {
               )}
             </div>
           </div>
-          <div className="ml-auto hidden sm:flex items-center gap-1 text-xs font-semibold text-[var(--color-brand-600)] group-hover:text-[var(--color-brand-500)] transition-colors shrink-0">
-            前往错题巩固
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </div>
-        </button>
+          {currentStudent?.id != null && (
+            <Link
+              to="/mistake-book?review_due=1"
+              className="flex shrink-0 items-center gap-1 text-xs font-semibold text-[var(--color-brand-600)] hover:text-[var(--color-brand-500)] sm:ml-auto"
+            >
+              查看当前学生待复习
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+          )}
+        </div>
       </section>
 
       {/* 4. 教学业务工作区：当前关注学生 + 最近试卷存档 */}

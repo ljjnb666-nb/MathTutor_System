@@ -294,12 +294,19 @@ describe('Dashboard / Teacher Home Workspace', () => {
     // "今日待复习"这一含混口径的文案不得再出现；教师级展示必须带"全部学生"限定
     expect(screen.queryByText(/今日待复习/)).not.toBeInTheDocument()
     expect(within(strip).getByText(/全部学生待复习/)).toBeInTheDocument()
+    expect(within(strip).queryByRole('button')).not.toBeInTheDocument()
+    expect(within(strip).getByRole('link', { name: '查看当前学生待复习' }))
+      .toHaveAttribute('href', '/mistake-book?review_due=1')
   })
 
   it('DASHBOARD-EMPTY-STUDENT: renders high-quality empty state when no student selected', async () => {
     renderDashboard(['/'], null)
 
+    const strip = screen.getByTestId('today-work-strip')
+    expect(within(strip).queryByRole('link')).not.toBeInTheDocument()
+
     await waitFor(() => {
+      expect(within(strip).getByText('3')).toBeInTheDocument()
       expect(screen.getByText('尚未选择学生')).toBeInTheDocument()
       expect(screen.getByRole('button', { name: '前往学生管理' })).toBeInTheDocument()
     })
