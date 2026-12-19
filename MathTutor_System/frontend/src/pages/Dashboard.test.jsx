@@ -7,7 +7,8 @@ import * as api from '../services/api'
 // Hoisted mock state
 const mockState = vi.hoisted(() => ({
   user: { id: 1, username: '李老师', role: 'teacher' },
-  currentStudent: { id: 101, name: '张小凡', grade: '九年级', class_name: '1班' },
+  currentStudent: { id: 101, name: '张小凡' },
+  students: [],
   subscription: {
     plan: { code: 'pro', name: '专业版' },
     student_count: 5,
@@ -21,7 +22,7 @@ vi.mock('../contexts/AuthContext', () => ({
 }))
 
 vi.mock('../contexts/StudentContext', () => ({
-  useStudent: () => ({ currentStudent: mockState.currentStudent }),
+  useStudent: () => ({ currentStudent: mockState.currentStudent, students: mockState.students }),
 }))
 
 vi.mock('../contexts/SubscriptionContext', () => ({
@@ -83,7 +84,8 @@ function statsWithExams(recentExams, overrides = {}) {
 describe('Dashboard / Teacher Home Workspace', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mockState.currentStudent = { id: 101, name: '张小凡', grade: '九年级', class_name: '1班' }
+    mockState.currentStudent = { id: 101, name: '张小凡' }
+    mockState.students = [{ ...mockState.currentStudent, grade: '九年级', class_name: '1班' }]
 
     vi.spyOn(api, 'getDashboardStats').mockResolvedValue({
       data: {
@@ -279,6 +281,7 @@ describe('Dashboard / Teacher Home Workspace', () => {
 
     const panel = screen.getByTestId('current-student-panel')
     const strip = screen.getByTestId('today-work-strip')
+    expect(within(panel).getByText('九年级 · 1班')).toBeInTheDocument()
 
     // 当前学生面板显示自己的 2 条待巩固错题
     await waitFor(() => {
@@ -297,6 +300,19 @@ describe('Dashboard / Teacher Home Workspace', () => {
     expect(within(strip).queryByRole('button')).not.toBeInTheDocument()
     expect(within(strip).getByRole('link', { name: '查看当前学生待复习' }))
       .toHaveAttribute('href', '/mistake-book?review_due=1')
+  })
+
+  it('renders dashboard question totals separately from the personal question bank', async () => {
+    mockState.students = [{ ...mockState.currentStudent }]
+    renderDashboard()
+
+    expect(await screen.findByText('题目记录')).toBeInTheDocument()
+    expect(screen.getByText('按知识点统计题目数量（前 5 项）')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /题目记录/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /题目记录/ })).not.toBeInTheDocument()
+    const panel = screen.getByTestId('current-student-panel')
+    expect(within(panel).getByText('张小凡')).toBeInTheDocument()
+    expect(within(panel).queryByText('未分班级')).not.toBeInTheDocument()
   })
 
   it('DASHBOARD-EMPTY-STUDENT: renders high-quality empty state when no student selected', async () => {
@@ -533,11 +549,11 @@ describe('Dashboard / Teacher Home Workspace', () => {
       expect(screen.getAllByText('暂不可用').length).toBeGreaterThanOrEqual(4)
     })
 
-    // 最近试卷与题库分布必须是区域级错误态，而非"没有数据"空态
+    // 最近试卷与题目分布必须是区域级错误态，而非"没有数据"空态
     expect(screen.getByText('最近试卷暂不可用')).toBeInTheDocument()
-    expect(screen.getByText('题库分布暂不可用')).toBeInTheDocument()
+    expect(screen.getByText('题目分布暂不可用')).toBeInTheDocument()
     expect(screen.queryByText('暂无试卷记录')).not.toBeInTheDocument()
-    expect(screen.queryByText('暂无题库分布数据')).not.toBeInTheDocument()
+    expect(screen.queryByText('暂无题目分布数据')).not.toBeInTheDocument()
   })
 
   it('DASHBOARD-STATS-ZERO-01: success zero response renders real zero/empty states, distinct from failure', async () => {
@@ -561,12 +577,12 @@ describe('Dashboard / Teacher Home Workspace', () => {
 
     // 成功的空列表是真实空态
     expect(screen.getByText('暂无试卷记录')).toBeInTheDocument()
-    expect(screen.getByText('暂无题库分布数据')).toBeInTheDocument()
+    expect(screen.getByText('暂无题目分布数据')).toBeInTheDocument()
 
     // 绝不能出现失败态文案
     expect(screen.queryByText('暂不可用')).not.toBeInTheDocument()
     expect(screen.queryByText('最近试卷暂不可用')).not.toBeInTheDocument()
-    expect(screen.queryByText('题库分布暂不可用')).not.toBeInTheDocument()
+    expect(screen.queryByText('题目分布暂不可用')).not.toBeInTheDocument()
     expect(screen.queryByText('工作台统计加载受阻')).not.toBeInTheDocument()
   })
 })

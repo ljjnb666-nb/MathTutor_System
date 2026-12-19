@@ -41,7 +41,9 @@ import { getTimeOfDayGreeting, formatCurrentDate, formatDateTime } from '../util
 export default function Dashboard() {
   const navigate = useNavigate()
   const { user } = useAuth()
-  const { currentStudent } = useStudent()
+  const { currentStudent, students } = useStudent()
+  const studentProfile = students.find((student) => student.id === currentStudent?.id)
+  const studentClass = [studentProfile?.grade, studentProfile?.class_name].filter(Boolean).join(' · ')
   const { subscription, loading: subscriptionLoading } = useSubscription()
   const isTeacher = user?.role !== 'admin'
 
@@ -366,9 +368,11 @@ export default function Dashboard() {
                     <h4 className="text-base font-bold text-[var(--color-text-primary)]">
                       {currentStudent.name}
                     </h4>
-                    <p className="mt-0.5 text-xs text-[var(--color-text-muted)]">
-                      {[currentStudent.grade, currentStudent.class_name].filter(Boolean).join(' · ') || '未分班级'}
-                    </p>
+                    {studentClass && (
+                      <p className="text-xs text-[var(--color-text-muted)] mt-0.5">
+                        {studentClass}
+                      </p>
+                    )}
                   </div>
                   <Button
                     variant="ghost"
@@ -509,24 +513,20 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* 5. 教学资产总览与题库内容分布 (Secondary Assets & Distribution) */}
+      {/* 5. 教学资产总览与题目分布 (Secondary Assets & Distribution) */}
       <section aria-labelledby="section-assets-distribution" className="space-y-4">
         <h2 id="section-assets-distribution" className="text-base font-bold text-[var(--color-text-primary)]">
-          教学资产与题库分布
+          教学资产与题目分布
         </h2>
 
         {/* 教学资产概览：小型 Secondary Metrics */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-          <button
-            type="button"
-            onClick={() => navigate('/question-bank')}
-            className="flex items-center gap-3.5 rounded-xl border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-4 hover:border-[var(--color-border-strong)] transition-all text-left"
-          >
+          <div className="flex items-center gap-3.5 rounded-xl border border-[var(--color-border-default)] bg-[var(--color-bg-surface)] p-4">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-500/10 text-indigo-600 shrink-0">
               <Database className="h-5 w-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <p className="text-xs text-[var(--color-text-muted)]">题库题目</p>
+              <p className="text-xs text-[var(--color-text-muted)]">题目记录</p>
               {loadingStats ? (
                 <p className="text-xl font-bold text-[var(--color-text-primary)] tabular-nums">—</p>
               ) : statsError ? (
@@ -537,7 +537,7 @@ export default function Dashboard() {
                 </p>
               )}
             </div>
-          </button>
+          </div>
 
           <button
             type="button"
@@ -584,23 +584,23 @@ export default function Dashboard() {
           </button>
         </div>
 
-        {/* 题库内容分布 (Knowledge Distribution) */}
+        {/* 题目知识点分布 (Knowledge Distribution) */}
         <Card
-          title="题库内容分布"
-          subtitle="按知识点统计个人题库题目数量（Top 5 真实题库记录）"
+          title="题目知识点分布"
+          subtitle="按知识点统计题目数量（前 5 项）"
         >
           {loadingStats ? (
             <div className="h-56 w-full animate-pulse rounded-xl bg-[var(--color-bg-subtle)]" />
           ) : statsError ? (
-            /* stats 失败时禁止用空态冒充"题库为空"，必须是区域级错误态 */
+            /* stats 失败时禁止用空态冒充"没有题目分布数据"，必须是区域级错误态 */
             <ErrorState
-              title="题库分布暂不可用"
+              title="题目分布暂不可用"
               message="统计数据加载失败，知识点分布暂时无法展示，请稍后重试。"
             />
           ) : chartData.length === 0 ? (
             <EmptyState
               icon={Database}
-              title="暂无题库分布数据"
+              title="暂无题目分布数据"
               description="录入或生成题目后，这里将按知识点展示题目数量分布。"
               actionLabel="录入新题目"
               onAction={() => navigate('/smart-gen')}
@@ -610,7 +610,7 @@ export default function Dashboard() {
               {/* 无障碍文本对照表格（满足 WCAG 2.1 规范） */}
               <div className="sr-only">
                 <table>
-                  <caption>题库内容分布统计</caption>
+                  <caption>题目知识点分布统计</caption>
                   <thead>
                     <tr>
                       <th scope="col">知识点名称</th>
